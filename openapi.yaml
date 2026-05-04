@@ -1,0 +1,476 @@
+openapi: 3.1.0
+info:
+  title: Club Manager API
+  description: |
+    API REST para la gestión de Clubes, Jugadores y Entrenadores.
+    Desarrollada con Symfony 8 / PHP 8.4, Doctrine ORM y SQLite.
+  version: 1.0.0
+  contact:
+    name: Club Manager
+
+servers:
+  - url: http://localhost:8000
+    description: Servidor de desarrollo local
+  - url: http://localhost:8000
+    description: Docker (docker compose up)
+
+tags:
+  - name: Clubs
+    description: Operaciones sobre clubes
+  - name: Players
+    description: Operaciones sobre jugadores
+  - name: Coaches
+    description: Operaciones sobre entrenadores
+
+paths:
+  # ── CLUBS ─────────────────────────────────────────────────────────────────
+  /clubs:
+    post:
+      tags: [Clubs]
+      summary: Crear un nuevo club
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClubRequest'
+            example:
+              name: "Real Madrid CF"
+              budget: 500000000
+      responses:
+        '201':
+          description: Club creado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /clubs/{id}/budget:
+    patch:
+      tags: [Clubs]
+      summary: Modificar el presupuesto de un club
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeClubBudgetRequest'
+            example:
+              budget: 600000000
+      responses:
+        '200':
+          description: Presupuesto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubResponse'
+        '400':
+          $ref: '#/components/responses/BusinessRuleError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /clubs/{id}/players:
+    get:
+      tags: [Clubs]
+      summary: Listar jugadores de un club (con filtro y paginación)
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+        - name: name
+          in: query
+          required: false
+          description: Filtrar por nombre (búsqueda parcial)
+          schema:
+            type: string
+          example: "Bell"
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Listado paginado de jugadores
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlayers'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ── PLAYERS ───────────────────────────────────────────────────────────────
+  /players:
+    post:
+      tags: [Players]
+      summary: Crear un jugador libre (sin club)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePersonRequest'
+            example:
+              name: "Carlos López"
+      responses:
+        '201':
+          description: Jugador creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /players/{id}/assign:
+    post:
+      tags: [Players]
+      summary: Asociar un jugador libre a un club
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignToClubRequest'
+            example:
+              club_id: "550e8400-e29b-41d4-a716-446655440000"
+              salary: 1500000
+      responses:
+        '200':
+          description: Jugador asociado al club
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerResponse'
+        '400':
+          $ref: '#/components/responses/BusinessRuleError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /players/{id}/club:
+    delete:
+      tags: [Players]
+      summary: Dar de baja al jugador de su club (pasa a estar libre)
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      responses:
+        '200':
+          description: Jugador dado de baja del club
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerResponse'
+        '400':
+          $ref: '#/components/responses/BusinessRuleError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ── COACHES ───────────────────────────────────────────────────────────────
+  /coaches:
+    post:
+      tags: [Coaches]
+      summary: Crear un entrenador libre (sin club)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePersonRequest'
+            example:
+              name: "Roberto Moreno"
+      responses:
+        '201':
+          description: Entrenador creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /coaches/{id}/assign:
+    post:
+      tags: [Coaches]
+      summary: Asociar un entrenador libre a un club
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignToClubRequest'
+            example:
+              club_id: "550e8400-e29b-41d4-a716-446655440000"
+              salary: 5000000
+      responses:
+        '200':
+          description: Entrenador asociado al club
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachResponse'
+        '400':
+          $ref: '#/components/responses/BusinessRuleError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /coaches/{id}/club:
+    delete:
+      tags: [Coaches]
+      summary: Dar de baja al entrenador de su club (pasa a estar libre)
+      parameters:
+        - $ref: '#/components/parameters/UuidId'
+      responses:
+        '200':
+          description: Entrenador dado de baja del club
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoachResponse'
+        '400':
+          $ref: '#/components/responses/BusinessRuleError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# ── COMPONENTS ──────────────────────────────────────────────────────────────
+components:
+  parameters:
+    UuidId:
+      name: id
+      in: path
+      required: true
+      description: Identificador UUID v4
+      schema:
+        type: string
+        format: uuid
+      example: "550e8400-e29b-41d4-a716-446655440000"
+
+  schemas:
+    # ── Requests ──────────────────────────────────────────────────────────
+    CreateClubRequest:
+      type: object
+      required: [name, budget]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          example: "Real Madrid CF"
+        budget:
+          type: number
+          format: float
+          exclusiveMinimum: 0
+          example: 500000000
+
+    ChangeClubBudgetRequest:
+      type: object
+      required: [budget]
+      properties:
+        budget:
+          type: number
+          format: float
+          exclusiveMinimum: 0
+          example: 600000000
+
+    CreatePersonRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          example: "Carlos López"
+
+    AssignToClubRequest:
+      type: object
+      required: [club_id, salary]
+      properties:
+        club_id:
+          type: string
+          format: uuid
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        salary:
+          type: number
+          format: float
+          exclusiveMinimum: 0
+          example: 1500000
+
+    # ── Responses ─────────────────────────────────────────────────────────
+    ClubResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        budget:
+          type: number
+          format: float
+        total_salaries:
+          type: number
+          format: float
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    PlayerResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        salary:
+          type: number
+          format: float
+          nullable: true
+        club_id:
+          type: string
+          format: uuid
+          nullable: true
+        club_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CoachResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        salary:
+          type: number
+          format: float
+          nullable: true
+        club_id:
+          type: string
+          format: uuid
+          nullable: true
+        club_name:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    PaginatedPlayers:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlayerResponse'
+        meta:
+          type: object
+          properties:
+            total:
+              type: integer
+            page:
+              type: integer
+            page_size:
+              type: integer
+            total_pages:
+              type: integer
+
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: "BUSINESS_RULE_VIOLATION"
+        message:
+          type: string
+          example: "Descripción del error"
+        details:
+          type: object
+          nullable: true
+          additionalProperties: true
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          example: "Error de validación."
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+  responses:
+    ValidationError:
+      description: Error de validación de entrada
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+
+    BusinessRuleError:
+      description: Violación de regla de negocio
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: "BUSINESS_RULE_VIOLATION"
+            message: "El salario supera el límite salarial del club."
+            details:
+              club_budget: 500000000
+              current_salaries: 490000000
+              requested_salary: 20000000
+              would_be_total: 510000000
+
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: "NOT_FOUND"
+            message: "Club '550e8400-...' no encontrado."
+

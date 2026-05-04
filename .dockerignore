@@ -1,0 +1,7 @@
+.git
+.php-cs-fixer.cache
+var/cache/*
+var/log/*
+var/data.db
+node_modules
+

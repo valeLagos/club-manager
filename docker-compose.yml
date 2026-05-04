@@ -1,0 +1,33 @@
+services:
+  # ── Aplicación PHP ──────────────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: club_manager_app
+    working_dir: /app
+    volumes:
+      - .:/app
+      - vendor_cache:/app/vendor  # caché de vendor para no reinstalar en cada restart
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: dev
+      APP_SECRET: local_secret_change_me
+      DATABASE_URL: "sqlite:////app/var/data.db"
+    command: >
+      sh -c "
+        composer install --no-interaction &&
+        php bin/console doctrine:migrations:migrate --no-interaction &&
+        php bin/console doctrine:fixtures:load --no-interaction &&
+        php -S 0.0.0.0:8000 -t public/
+      "
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  vendor_cache:
+
